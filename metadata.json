@@ -1,0 +1,6 @@
+{
+  "name": "Green Soul Rhythm",
+  "description": "Interactive 4-way, 8-way, and dual-shield Green Soul rhythm game with MIDI-to-level generation, Web Audio chiptune synth, themes, and full keyboard and gamepad support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,282 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidCustomColors(colors) {
+      return colors is map
+        && colors.keys().hasOnly([
+          'canvasBg',
+          'arenaBg',
+          'arenaBorder',
+          'gridLine',
+          'soulColor',
+          'shieldPrimary',
+          'shieldSecondary',
+          'arrowPrimary',
+          'arrowSecondary',
+          'arrowReverse',
+          'arrowShell',
+          'alertColor',
+          'perfectColor',
+          'goodColor',
+          'missColor',
+          'uiAccent'
+        ]);
+    }
+
+    function isValidSaveSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'themeId',
+          'directionMode',
+          'shieldMode',
+          'difficulty',
+          'projectileFilter',
+          'settingsMap',
+          'customColors',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'themeId',
+          'directionMode',
+          'shieldMode',
+          'difficulty',
+          'projectileFilter',
+          'settingsMap',
+          'customColors',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.themeId is string
+        && data.themeId.size() >= 1
+        && data.themeId.size() <= 32
+        && data.directionMode in ['2-way', '4-way', '8-way', 'random']
+        && data.shieldMode in ['single', 'dual']
+        && data.difficulty in ['easy', 'normal', 'hard', 'undying', 'tp-scaling']
+        && data.projectileFilter in ['mixed', 'only-normal', 'only-reverses', 'only-shells']
+        && data.settingsMap is map
+        && data.settingsMap.keys().size() <= 45
+        && isValidCustomColors(data.customColors)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreset(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'themeId',
+          'directionMode',
+          'shieldMode',
+          'projectileFilter',
+          'settingsMap',
+          'customColors',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'themeId',
+          'directionMode',
+          'shieldMode',
+          'projectileFilter',
+          'settingsMap',
+          'customColors',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 48
+        && data.themeId is string
+        && data.themeId.size() >= 1
+        && data.themeId.size() <= 32
+        && data.directionMode in ['2-way', '4-way', '8-way', 'random']
+        && data.shieldMode in ['single', 'dual']
+        && data.projectileFilter in ['mixed', 'only-normal', 'only-reverses', 'only-shells']
+        && data.settingsMap is map
+        && data.settingsMap.keys().size() <= 45
+        && isValidCustomColors(data.customColors)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScoreRecord(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'songId',
+          'songTitle',
+          'modeKey',
+          'score',
+          'accuracy',
+          'grade',
+          'maxCombo',
+          'isVsWin',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'songId',
+          'songTitle',
+          'modeKey',
+          'score',
+          'accuracy',
+          'grade',
+          'maxCombo',
+          'isVsWin',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.songId is string
+        && data.songId.size() >= 1
+        && data.songId.size() <= 160
+        && data.songTitle is string
+        && data.songTitle.size() >= 1
+        && data.songTitle.size() <= 120
+        && data.modeKey is string
+        && data.modeKey.size() >= 1
+        && data.modeKey.size() <= 80
+        && data.score is number
+        && data.score >= 0
+        && data.score <= 1000000000
+        && data.accuracy is number
+        && data.accuracy >= 0
+        && data.accuracy <= 100
+        && data.grade in ['P', 'S', 'A', 'B', 'C', 'D', 'F']
+        && data.maxCombo is number
+        && data.maxCombo >= 0
+        && data.maxCombo <= 1000000
+        && data.isVsWin is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /userSettings/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidSaveSettings(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidSaveSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'themeId',
+          'directionMode',
+          'shieldMode',
+          'difficulty',
+          'projectileFilter',
+          'settingsMap',
+          'customColors',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /userPresets/{presetId} {
+      allow get: if isValidId(presetId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(presetId)
+        && isVerifiedUser()
+        && isValidPreset(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(presetId)
+        && isVerifiedUser()
+        && isOwner(existing().ownerId)
+        && isValidPreset(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'themeId',
+          'directionMode',
+          'shieldMode',
+          'projectileFilter',
+          'settingsMap',
+          'customColors',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(presetId) && isOwner(existing().ownerId);
+    }
+
+    match /userScores/{scoreId} {
+      allow get: if isValidId(scoreId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(scoreId)
+        && isVerifiedUser()
+        && isValidScoreRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(scoreId)
+        && isVerifiedUser()
+        && isOwner(existing().ownerId)
+        && isValidScoreRecord(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().songId == existing().songId
+        && incoming().modeKey == existing().modeKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'songTitle',
+          'score',
+          'accuracy',
+          'grade',
+          'maxCombo',
+          'isVsWin',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(scoreId) && isOwner(existing().ownerId);
+    }
+  }
+}

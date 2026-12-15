@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "UserSaveSettings": {
+      "title": "UserSaveSettings",
+      "description": "Cloud-saved rhythm game settings and independent custom color palette for a signed-in player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player who owns this save profile."
+        },
+        "themeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Selected base theme identifier."
+        },
+        "directionMode": {
+          "type": "string",
+          "enum": ["2-way", "4-way", "8-way", "random"],
+          "description": "Active directional gameplay mode."
+        },
+        "shieldMode": {
+          "type": "string",
+          "enum": ["single", "dual"],
+          "description": "Single Shield solo or Dual Shield VS mode."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "normal", "hard", "undying", "tp-scaling"],
+          "description": "Base difficulty tier."
+        },
+        "projectileFilter": {
+          "type": "string",
+          "enum": ["mixed", "only-normal", "only-reverses", "only-shells"],
+          "description": "Projectile type filter preset."
+        },
+        "settingsMap": {
+          "type": "object",
+          "description": "Scalar gameplay, modifier, audio, and shape configuration values."
+        },
+        "customColors": {
+          "type": "object",
+          "description": "Independent per-element hex color overrides."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the save record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest save."
+        }
+      },
+      "required": [
+        "ownerId",
+        "themeId",
+        "directionMode",
+        "shieldMode",
+        "difficulty",
+        "projectileFilter",
+        "settingsMap",
+        "customColors",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedPreset": {
+      "title": "SavedPreset",
+      "description": "Named user-saved preset containing mode settings and independent custom color palette.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "themeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "directionMode": {
+          "type": "string",
+          "enum": ["2-way", "4-way", "8-way", "random"]
+        },
+        "shieldMode": {
+          "type": "string",
+          "enum": ["single", "dual"]
+        },
+        "projectileFilter": {
+          "type": "string",
+          "enum": ["mixed", "only-normal", "only-reverses", "only-shells"]
+        },
+        "settingsMap": {
+          "type": "object"
+        },
+        "customColors": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "themeId",
+        "directionMode",
+        "shieldMode",
+        "projectileFilter",
+        "settingsMap",
+        "customColors",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserScoreRecord": {
+      "title": "UserScoreRecord",
+      "description": "Personal best song score and rank record persisted per user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "songId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "songTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "modeKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "score": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["P", "S", "A", "B", "C", "D", "F"]
+        },
+        "maxCombo": {
+          "type": "number"
+        },
+        "isVsWin": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "songId",
+        "songTitle",
+        "modeKey",
+        "score",
+        "accuracy",
+        "grade",
+        "maxCombo",
+        "isVsWin",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/userSettings/{userId}": {
+      "schema": { "$ref": "#/entities/UserSaveSettings" },
+      "description": "Per-user cloud-saved active settings and custom colors, keyed by Firebase Auth UID."
+    },
+    "/userPresets/{presetId}": {
+      "schema": { "$ref": "#/entities/SavedPreset" },
+      "description": "Named user-created gameplay and color presets owned by ownerId."
+    },
+    "/userScores/{scoreId}": {
+      "schema": { "$ref": "#/entities/UserScoreRecord" },
+      "description": "User personal best song scores keyed by deterministic UID + song/mode hash."
+    }
+  }
+}
